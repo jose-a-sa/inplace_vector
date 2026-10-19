@@ -235,7 +235,7 @@ constexpr bool is_constant_evaluated() noexcept
 #endif
 }
 
-inline QX_COLD_NOINLINE void v_contract_fail_handler(char const* msg)
+inline QX_COLD_NOINLINE void v_contract_fail_handler(char const* msg) noexcept
 {
     std::fputs(msg, stderr);
     std::fputc('\n', stderr);
@@ -489,7 +489,7 @@ struct synth_three_way
 // if T and U are different types (e.g. char and unsigned char). This is used to check for overlapping ranges when
 // appending or inserting from iterators that may point into the string's own buffer.
 template <class T, class U>
-constexpr bool is_pointer_in_range(T const* begin, T const* end, U const* ptr)
+constexpr bool is_pointer_in_range(T const* begin, T const* end, U const* ptr) noexcept
 {
     if (is_constant_evaluated())
     {
@@ -659,7 +659,8 @@ template <std::size_t N, class T>
 struct inplace_vector_copy_ctor_base<N, T, /*is_trivially_destructible=*/false> : inplace_vector_dtor_base<N, T>
 {
     inplace_vector_copy_ctor_base() = default;
-    QX_CONSTEXPR_CXX26 inplace_vector_copy_ctor_base(inplace_vector_copy_ctor_base const& other)
+    QX_CONSTEXPR_CXX26 inplace_vector_copy_ctor_base(inplace_vector_copy_ctor_base const& other) noexcept(
+        std::is_nothrow_copy_constructible_v<T>)
         : inplace_vector_dtor_base<N, T>()
     {
         this->unchecked_init_with_size(other.begin_ptr(), other.get_size());
@@ -713,7 +714,8 @@ struct inplace_vector_copy_assign_base<N, T, /*is_trivially_destructible=*/false
     inplace_vector_copy_assign_base() = default;
     inplace_vector_copy_assign_base(inplace_vector_copy_assign_base const&) = default;
     inplace_vector_copy_assign_base(inplace_vector_copy_assign_base&&) = default;
-    QX_CONSTEXPR_CXX26 inplace_vector_copy_assign_base& operator=(inplace_vector_copy_assign_base const& other)
+    QX_CONSTEXPR_CXX26 inplace_vector_copy_assign_base& operator=(inplace_vector_copy_assign_base const& other) noexcept(
+        std::is_nothrow_copy_assignable_v<T> && std::is_nothrow_copy_constructible_v<T>)
     {
         if (this != &other)
             this->unchecked_assign_with_size(other.begin_ptr(), other.get_size());
@@ -1180,7 +1182,7 @@ public:
             return insert_with_sentinel(pos, std::ranges::begin(range), std::ranges::end(range));
         }
     }
-    
+
 #endif // QX_WITH_CXX23_RANGES
 
     QX_CONSTEXPR_CXX26 iterator insert(const_iterator pos, std::initializer_list<value_type> il)
@@ -1188,7 +1190,7 @@ public:
         return insert(pos, il.begin(), il.end());
     }
 
-    QX_CONSTEXPR_CXX20 iterator erase(const_iterator pos)
+    QX_CONSTEXPR_CXX20 iterator erase(const_iterator pos) noexcept(std::is_nothrow_move_assignable_v<T>)
     {
         QX_ASSERT_CONTRACT(begin() <= pos && pos < end(), "inplace_vector::erase(iterator) called with a non-dereferenceable iterator");
         pointer const p = pointer_at_position(pos);
@@ -1196,7 +1198,7 @@ public:
         return iterator(p);
     }
 
-    QX_CONSTEXPR_CXX20 iterator erase(const_iterator first, const_iterator last)
+    QX_CONSTEXPR_CXX20 iterator erase(const_iterator first, const_iterator last) noexcept(std::is_nothrow_move_assignable_v<T>)
     {
         QX_ASSERT_CONTRACT(
             begin() <= first && first <= last && last <= end(), "inplace_vector::erase(first, last) called with invalid range");
@@ -1278,19 +1280,19 @@ private:
     constexpr pointer pointer_at_position(const_iterator pos) noexcept { return this->begin_ptr() + (pos - begin()); }
 
     template <class... Args>
-    QX_CONSTEXPR_CXX26 void construct_one_at_end(Args&&... args)
+    QX_CONSTEXPR_CXX26 void construct_one_at_end(Args&&... args) noexcept(std::is_nothrow_constructible_v<T, Args&&...>)
     {
         ::new (this->end_ptr()) value_type(std::forward<Args>(args)...);
         this->set_end(this->end_ptr() + 1);
     }
 
-    QX_CONSTEXPR_CXX26 void construct_at_end(size_type n)
+    QX_CONSTEXPR_CXX26 void construct_at_end(size_type n) noexcept(std::is_nothrow_default_constructible_v<T>)
     {
         pointer const new_end = std::uninitialized_value_construct_n(this->end_ptr(), n);
         this->set_end(new_end);
     }
 
-    QX_CONSTEXPR_CXX26 void construct_at_end(size_type n, value_type const& x)
+    QX_CONSTEXPR_CXX26 void construct_at_end(size_type n, value_type const& x) noexcept(std::is_nothrow_copy_constructible_v<T>)
     {
         pointer const new_end = std::uninitialized_fill_n(this->end_ptr(), n, x);
         this->set_end(new_end);
