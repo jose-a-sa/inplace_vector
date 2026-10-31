@@ -546,27 +546,33 @@ protected:
 };
 
 template <std::size_t N, class T, bool = std::is_trivially_destructible_v<T>>
-union inplace_vector_array
+struct inplace_vector_array
 {
     constexpr inplace_vector_array() noexcept
         : dummy{}
     {}
 
-    char dummy;
-    T data[N];
+    union
+    {
+        char dummy;
+        T data[N];
+    };
 };
 
 template <std::size_t N, class T>
 
-union inplace_vector_array<N, T, /*is_trivially_destructible=*/false>
+struct inplace_vector_array<N, T, /*is_trivially_destructible=*/false>
 {
     constexpr inplace_vector_array() noexcept
         : dummy{}
     {}
     QX_CONSTEXPR_CXX20 ~inplace_vector_array() noexcept {}
 
-    char dummy;
-    T data[N];
+    union
+    {
+        char dummy;
+        T data[N];
+    };
 };
 
 template <std::size_t N, class T>

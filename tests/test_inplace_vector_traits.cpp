@@ -29,13 +29,15 @@ constexpr bool follows_triviality_rules()
 {
     using IV = qx::inplace_vector<N, T>;
     constexpr bool dtor = std::is_trivially_destructible_v<T>;
-    constexpr bool copy_assign = dtor && std::is_trivially_copy_constructible_v<T> && std::is_trivially_copy_assignable_v<T>;
-    constexpr bool move_assign = dtor && std::is_trivially_move_constructible_v<T> && std::is_trivially_move_assignable_v<T>;
-    return std::is_trivially_destructible_v<IV> == dtor &&
-           std::is_trivially_copy_constructible_v<IV> == std::is_trivially_copy_constructible_v<T> &&
-           std::is_trivially_move_constructible_v<IV> == std::is_trivially_move_constructible_v<T> &&
-           std::is_trivially_copy_assignable_v<IV> == copy_assign && std::is_trivially_move_assignable_v<IV> == move_assign &&
-           (!std::is_trivially_copyable_v<T> || std::is_trivially_copyable_v<IV>);
+    constexpr bool copy_ctor = std::is_trivially_copy_constructible_v<T>;
+    constexpr bool move_ctor = std::is_trivially_move_constructible_v<T>;
+    constexpr bool copy_assign = dtor && copy_ctor && std::is_trivially_copy_assignable_v<T>;
+    constexpr bool move_assign = dtor && move_ctor && std::is_trivially_move_assignable_v<T>;
+    constexpr bool copyable = dtor && (copy_ctor || !std::is_copy_constructible_v<T>) && (move_ctor || !std::is_move_constructible_v<T>) &&
+        (copy_assign || !std::is_copy_assignable_v<T>) && (move_assign || !std::is_move_assignable_v<T>);
+    return std::is_trivially_destructible_v<IV> == dtor && std::is_trivially_copy_constructible_v<IV> == copy_ctor &&
+        std::is_trivially_move_constructible_v<IV> == move_ctor && std::is_trivially_copy_assignable_v<IV> == copy_assign &&
+        std::is_trivially_move_assignable_v<IV> == move_assign && std::is_trivially_copyable_v<IV> == copyable;
 }
 
 template <class T>
@@ -81,7 +83,7 @@ constexpr bool empty_specialization_contract()
 {
     using IV = qx::inplace_vector<0, T>;
     return std::is_empty_v<IV> && std::is_trivially_copyable_v<IV> && std::is_trivially_default_constructible_v<IV> &&
-           std::is_trivially_destructible_v<IV> && std::is_nothrow_default_constructible_v<IV>;
+        std::is_trivially_destructible_v<IV> && std::is_nothrow_default_constructible_v<IV>;
 }
 
 static_assert(empty_specialization_contract<int>());
@@ -106,8 +108,8 @@ struct ThrowingMove
 };
 
 template <class IV>
-constexpr bool swaps_noexcept = noexcept(std::declval<IV&>().swap(std::declval<IV&>())) &&
-                                noexcept(swap(std::declval<IV&>(), std::declval<IV&>()));
+constexpr bool swaps_noexcept =
+    noexcept(std::declval<IV&>().swap(std::declval<IV&>())) && noexcept(swap(std::declval<IV&>(), std::declval<IV&>()));
 
 static_assert(swaps_noexcept<qx::inplace_vector<0, ThrowingSwap>>); // N == 0 never throws
 static_assert(swaps_noexcept<qx::inplace_vector<0, ThrowingMove>>);
