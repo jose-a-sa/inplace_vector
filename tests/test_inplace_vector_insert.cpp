@@ -199,7 +199,7 @@ TEST(InplaceVectorInsert, Emplace)
 TEST(InplaceVectorInsert, EmplaceArgumentAliasesElement)
 {
     qx::inplace_vector<10, Tracked> v = {1, 2, 3, 4};
-    v.emplace(v.begin(), v[3].id); // the argument is read before the elements shift
+    v.emplace(v.begin(), v[3].id()); // the argument is read before the elements shift
     EXPECT_THAT(v, ::testing::ElementsAre(4, 1, 2, 3, 4));
 }
 

@@ -9,7 +9,7 @@ UseTab: Never
 
 AllowShortFunctionsOnASingleLine: InlineOnly
 PackConstructorInitializers: Never 
-BreakConstructorInitializers: BeforeComma
+BreakConstructorInitializers: BeforeColon
 
 AlignAfterOpenBracket: DontAlign
 ContinuationIndentWidth: 4

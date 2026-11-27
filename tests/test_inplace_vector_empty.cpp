@@ -1,15 +1,15 @@
 #include <gmock/gmock.h>
 
-#include <qx/inplace_vector.h>
-
-#include "inplace_vector_test_utils.h"
-
 #include <iterator>
 #include <list>
 #include <sstream>
 #include <stdexcept>
 #include <type_traits>
 #include <vector>
+
+#include <qx/inplace_vector.h>
+
+#include "inplace_vector_test_utils.h"
 
 using S = qx::inplace_vector<0, int>;
 using TS = qx::inplace_vector<0, Tracked>;
@@ -111,7 +111,7 @@ TEST(InplaceVectorEmpty, ModifiersOnEmpty)
     s.clear();
     s.resize(0);
     s.resize(0, 1);
-    s.reserve(0);
+    s.reserve(0); // NOLINT(readability-static-accessed-through-instance)
     s.insert(s.begin(), 0, 1);
     s.insert(s.begin(), none.begin(), none.end());
     EXPECT_EQ(s.erase(s.begin(), s.end()), s.end());
@@ -124,8 +124,8 @@ TEST(InplaceVectorEmpty, ModifiersOnEmpty)
 
     S copy(s);
     copy = s2;
-    S moved(std::move(copy));
-    moved = std::move(s2);
+    S moved(std::move(copy)); // NOLINT(*-move-const-arg)
+    moved = std::move(s2);    // NOLINT(*-move-const-arg)
     EXPECT_TRUE(moved.empty());
 }
 

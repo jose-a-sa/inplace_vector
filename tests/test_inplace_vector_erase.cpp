@@ -10,7 +10,7 @@ TEST(InplaceVectorErase, EraseSingleIterator)
 {
     qx::inplace_vector<10, int> v = {1, 2, 3, 4, 5};
 
-    auto it = v.erase(v.begin() + 2); // middle
+    auto it = v.erase(v.begin() + 2);
     EXPECT_THAT(v, ::testing::ElementsAre(1, 2, 4, 5));
     EXPECT_EQ(*it, 4);
 

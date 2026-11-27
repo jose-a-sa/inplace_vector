@@ -50,7 +50,7 @@ static_assert(follows_triviality_rules_for_all_capacities<int>());
 static_assert(follows_triviality_rules_for_all_capacities<double>());
 static_assert(follows_triviality_rules_for_all_capacities<int*>());
 static_assert(follows_triviality_rules_for_all_capacities<NoDefault>());
-static_assert(follows_triviality_rules_for_all_capacities<Noisy>());
+static_assert(follows_triviality_rules_for_all_capacities<ConstructCounted>());
 static_assert(follows_triviality_rules_for_all_capacities<NoAssign>());
 static_assert(follows_triviality_rules_for_all_capacities<std::pair<int, int>>());
 static_assert(follows_triviality_rules_for_all_capacities<Tracked>());
@@ -153,53 +153,53 @@ static_assert(qx::inplace_vector<0, Tracked>{}.capacity() == 0);
 TEST(InplaceVectorTraits, CopyCountedIsCopiedElementByElement)
 {
     qx::inplace_vector<8, CopyCounted> const a = {1, 2, 3};
-    CopyCounted::copies = 0;
+    CopyCounted::reset();
 
     qx::inplace_vector<8, CopyCounted> b(a);
-    EXPECT_EQ(CopyCounted::copies, 3); // only the live elements, not the capacity
+    EXPECT_EQ(CopyCounted::copies(), 3); // only the live elements, not the capacity
     EXPECT_THAT(b, ::testing::ElementsAre(1, 2, 3));
 
-    CopyCounted::copies = 0;
+    CopyCounted::reset();
     qx::inplace_vector<8, CopyCounted> c = {9, 9, 9, 9, 9};
-    CopyCounted::copies = 0;
+    CopyCounted::reset();
     c = a; // assigns the common prefix, destroys the rest: no copy construction
-    EXPECT_EQ(CopyCounted::copies, 0);
+    EXPECT_EQ(CopyCounted::copies(), 0);
     EXPECT_THAT(c, ::testing::ElementsAre(1, 2, 3));
 
     qx::inplace_vector<8, CopyCounted> d = {7};
-    CopyCounted::copies = 0;
+    CopyCounted::reset();
     d = a; // one assigned, two constructed
-    EXPECT_EQ(CopyCounted::copies, 2);
+    EXPECT_EQ(CopyCounted::copies(), 2);
     EXPECT_THAT(d, ::testing::ElementsAre(1, 2, 3));
 }
 
 TEST(InplaceVectorTraits, CopyCountedMovesAsCopies)
 {
     qx::inplace_vector<8, CopyCounted> a = {1, 2, 3};
-    CopyCounted::copies = 0;
+    CopyCounted::reset();
     qx::inplace_vector<8, CopyCounted> b(std::move(a)); // no move constructor: the copy constructor is the fallback
-    EXPECT_EQ(CopyCounted::copies, 3);
+    EXPECT_EQ(CopyCounted::copies(), 3);
     EXPECT_THAT(b, ::testing::ElementsAre(1, 2, 3));
 }
 
 TEST(InplaceVectorTraits, MoveCountedIsMovedElementByElement)
 {
     qx::inplace_vector<8, MoveCounted> a = {1, 2, 3};
-    MoveCounted::moves = 0;
+    MoveCounted::reset();
 
     qx::inplace_vector<8, MoveCounted> const copy(a); // trivially copy constructible: no element move
-    EXPECT_EQ(MoveCounted::moves, 0);
+    EXPECT_EQ(MoveCounted::moves(), 0);
     EXPECT_THAT(copy, ::testing::ElementsAre(1, 2, 3));
 
-    MoveCounted::moves = 0; // the matchers above move-construct MoveCounted values themselves
+    MoveCounted::reset(); // the matchers above move-construct MoveCounted values themselves
     qx::inplace_vector<8, MoveCounted> b(std::move(a));
-    EXPECT_EQ(MoveCounted::moves, 3);
+    EXPECT_EQ(MoveCounted::moves(), 3);
     EXPECT_THAT(b, ::testing::ElementsAre(1, 2, 3));
 
     qx::inplace_vector<8, MoveCounted> c = {9};
-    MoveCounted::moves = 0;
+    MoveCounted::reset();
     c = std::move(b); // one move assigned (trivial), two move constructed
-    EXPECT_EQ(MoveCounted::moves, 2);
+    EXPECT_EQ(MoveCounted::moves(), 2);
     EXPECT_THAT(c, ::testing::ElementsAre(1, 2, 3));
 }
 

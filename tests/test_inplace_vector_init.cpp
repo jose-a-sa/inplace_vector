@@ -20,7 +20,7 @@ constexpr bool trivially_copyable_contract_v =
 static_assert(trivially_copyable_contract_v<int, 0, 1, 2, 8, 64>);
 static_assert(trivially_copyable_contract_v<double, 0, 1, 2, 8, 64>);
 static_assert(trivially_copyable_contract_v<NoDefault, 0, 1, 2, 8, 64>);
-static_assert(trivially_copyable_contract_v<Noisy, 0, 1, 2, 8, 64>);
+static_assert(trivially_copyable_contract_v<ConstructCounted, 0, 1, 2, 8, 64>);
 static_assert(trivially_copyable_contract_v<Tracked, 0, 1, 2, 8, 64>);
 static_assert(trivially_copyable_contract_v<std::string, 0, 1, 2, 8, 64>);
 static_assert(trivially_copyable_contract_v<std::unique_ptr<int>, 0, 1, 2, 8, 64>);
@@ -49,12 +49,12 @@ TEST(InplaceVectorInit, DefaultConstructor)
 
 TEST(InplaceVectorInit, DefaultConstructorDoesNotConstructElements)
 {
-    Noisy::constructed = 0;
-    qx::inplace_vector<100, Noisy> v;
-    EXPECT_EQ(Noisy::constructed, 0);
+    ConstructCounted::reset();
+    qx::inplace_vector<100, ConstructCounted> v;
+    EXPECT_EQ(ConstructCounted::constructed(), 0);
 
     v.emplace_back(1);
-    EXPECT_EQ(Noisy::constructed, 1);
+    EXPECT_EQ(ConstructCounted::constructed(), 1);
 }
 
 TEST(InplaceVectorInit, NonDefaultConstructibleElement)
@@ -64,7 +64,7 @@ TEST(InplaceVectorInit, NonDefaultConstructibleElement)
 
     qx::inplace_vector<4, NoDefault> const copy(v);
     ASSERT_EQ(copy.size(), 1u);
-    EXPECT_EQ(copy[0].x, 3);
+    EXPECT_EQ(copy[0].x(), 3);
 }
 
 TEST(InplaceVectorInit, CountConstructorValueInitializes)
@@ -209,7 +209,7 @@ TEST(InplaceVectorInit, MoveConstructor)
     qx::inplace_vector<10, Tracked> const moved(std::move(t));
     EXPECT_THAT(moved, ::testing::ElementsAre(1, 2, 3));
     EXPECT_EQ(t.size(), 3u); // like std::inplace_vector: the source keeps its size, its elements are moved-from
-    EXPECT_THAT(t, ::testing::Each(Tracked::moved_from));
+    EXPECT_THAT(t, ::testing::Each(-1));
 }
 
 TEST(InplaceVectorInit, MoveOnlyElement)

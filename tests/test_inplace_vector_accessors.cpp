@@ -1,13 +1,12 @@
 #include <gmock/gmock.h>
 
+#include <memory>
+
 #include <qx/inplace_vector.h>
 
 #include "inplace_vector_test_utils.h"
 
-using ::testing::ElementsAre;
-
 // Element Access & Iterators
-
 TEST(InplaceVectorAccess, ElementAccess)
 {
     qx::inplace_vector<5, int> v = {1, 2, 3};
@@ -15,7 +14,7 @@ TEST(InplaceVectorAccess, ElementAccess)
     EXPECT_EQ(v.at(1), 2);
     EXPECT_EQ(v.front(), 1);
     EXPECT_EQ(v.back(), 3);
-    EXPECT_EQ(v.data(), &v[0]);
+    EXPECT_EQ(v.data(), std::addressof(v[0]));
 
     qx::inplace_vector<5, Tracked> t = {1, 2, 3};
     EXPECT_EQ(t[2], 3);
@@ -44,10 +43,10 @@ TEST(InplaceVectorAccess, FrontBackAtMutable)
     v.front() = 10;
     v.back() = 30;
     v.at(1) = 20;
-    EXPECT_THAT(v, ElementsAre(10, 20, 30));
+    EXPECT_THAT(v, ::testing::ElementsAre(10, 20, 30));
 
     v.data()[0] = 11;
-    EXPECT_THAT(v, ElementsAre(11, 20, 30));
+    EXPECT_THAT(v, ::testing::ElementsAre(11, 20, 30));
 }
 
 TEST(InplaceVectorAccess, AtOutOfRangeThrows)
@@ -85,8 +84,8 @@ TEST(InplaceVectorAccess, Iterators)
 
     *v.begin() = 10;
     *v.rbegin() = 30;
-    EXPECT_THAT(v, ElementsAre(10, 2, 30));
-    EXPECT_THAT(std::vector<int>(v.rbegin(), v.rend()), ElementsAre(30, 2, 10));
+    EXPECT_THAT(v, ::testing::ElementsAre(10, 2, 30));
+    EXPECT_THAT(std::vector<int>(v.rbegin(), v.rend()), ::testing::ElementsAre(30, 2, 10));
 }
 
 TEST(InplaceVectorAccess, ConstIterators)

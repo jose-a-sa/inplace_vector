@@ -1,32 +1,12 @@
 #include <gmock/gmock.h>
 
-#include <qx/inplace_vector.h>
-
-#include "inplace_vector_test_utils.h"
-
 #include <memory>
 #include <string>
 #include <utility>
 
-using ::testing::ElementsAre;
-using ::testing::IsEmpty;
+#include <qx/inplace_vector.h>
 
-namespace
-{
-
-struct Boom
-{};
-
-// Every copy/move construction throws; the int constructor does not (used to build fixtures).
-struct ThrowOnCopy
-{
-    ThrowOnCopy() = default;
-    explicit ThrowOnCopy(int) {}
-    ThrowOnCopy(ThrowOnCopy const&) { throw Boom{}; }
-    ThrowOnCopy(ThrowOnCopy&&) noexcept(false) { throw Boom{}; }
-};
-
-} // namespace
+#include "inplace_vector_test_utils.h"
 
 // Append (push_back, try_push_back, unchecked_push_back, emplace_back, try_emplace_back, unchecked_emplace_back, pop_back)
 
@@ -36,15 +16,15 @@ TEST(InplaceVectorAppend, PushBack)
     int const lvalue = 1;
     int& first = v.push_back(lvalue);
     int& second = v.push_back(2);
-    EXPECT_EQ(&first, &v[0]);
-    EXPECT_EQ(&second, &v[1]);
-    EXPECT_THAT(v, ElementsAre(1, 2));
+    EXPECT_EQ(&first, std::addressof(v[0]));
+    EXPECT_EQ(&second, std::addressof(v[1]));
+    EXPECT_THAT(v, ::testing::ElementsAre(1, 2));
 
     qx::inplace_vector<5, Tracked> t;
     Tracked const tracked(1);
     t.push_back(tracked);
     t.push_back(Tracked(2));
-    EXPECT_THAT(t, ElementsAre(1, 2));
+    EXPECT_THAT(t, ::testing::ElementsAre(1, 2));
     EXPECT_EQ(tracked, 1); // lvalue not consumed
 }
 
@@ -53,7 +33,7 @@ TEST(InplaceVectorAppend, PushBackSelfElement)
     qx::inplace_vector<8, Tracked> v = {1, 2, 3};
     v.push_back(v[0]);
     v.push_back(v.back());
-    EXPECT_THAT(v, ElementsAre(1, 2, 3, 1, 1));
+    EXPECT_THAT(v, ::testing::ElementsAre(1, 2, 3, 1, 1));
 }
 
 TEST(InplaceVectorAppend, EmplaceBack)
@@ -71,7 +51,7 @@ TEST(InplaceVectorAppend, MoveOnlyElement)
 {
     qx::inplace_vector<3, std::unique_ptr<int>> v;
     v.push_back(std::make_unique<int>(1));
-    v.emplace_back(new int(2));
+    v.emplace_back(std::make_unique<int>(2));
     ASSERT_EQ(v.size(), 2u);
     EXPECT_EQ(*v[0], 1);
     EXPECT_EQ(*v[1], 2);
@@ -81,13 +61,13 @@ TEST(InplaceVectorAppend, PopBack)
 {
     qx::inplace_vector<5, Tracked> v = {1, 2, 3};
     v.pop_back();
-    EXPECT_THAT(v, ElementsAre(1, 2));
+    EXPECT_THAT(v, ::testing::ElementsAre(1, 2));
     v.pop_back();
     v.pop_back();
-    EXPECT_THAT(v, IsEmpty());
+    EXPECT_THAT(v, ::testing::IsEmpty());
 
     v.push_back(9); // storage is reusable once emptied
-    EXPECT_THAT(v, ElementsAre(9));
+    EXPECT_THAT(v, ::testing::ElementsAre(9));
 }
 
 TEST(InplaceVectorAppend, FillToCapacity)
@@ -95,7 +75,7 @@ TEST(InplaceVectorAppend, FillToCapacity)
     qx::inplace_vector<3, Tracked> v;
     for (int i = 1; i <= 3; ++i)
         v.push_back(i);
-    EXPECT_THAT(v, ElementsAre(1, 2, 3));
+    EXPECT_THAT(v, ::testing::ElementsAre(1, 2, 3));
     EXPECT_EQ(v.size(), v.capacity());
 }
 
@@ -107,14 +87,14 @@ TEST(InplaceVectorAppend, TryPushBack)
     int* second = v.try_push_back(2);
     ASSERT_NE(first, nullptr);
     ASSERT_NE(second, nullptr);
-    EXPECT_EQ(first, &v[0]);
-    EXPECT_EQ(second, &v[1]);
-    EXPECT_THAT(v, ElementsAre(1, 2));
+    EXPECT_EQ(first, std::addressof(v[0]));
+    EXPECT_EQ(second, std::addressof(v[1]));
+    EXPECT_THAT(v, ::testing::ElementsAre(1, 2));
 
     ASSERT_NE(v.try_push_back(3), nullptr); // exactly fills the capacity
     EXPECT_EQ(v.try_push_back(4), nullptr);
     EXPECT_EQ(v.try_push_back(lvalue), nullptr);
-    EXPECT_THAT(v, ElementsAre(1, 2, 3)); // unchanged
+    EXPECT_THAT(v, ::testing::ElementsAre(1, 2, 3)); // unchanged
 }
 
 TEST(InplaceVectorAppend, TryPushBackNonTrivial)
@@ -125,7 +105,7 @@ TEST(InplaceVectorAppend, TryPushBackNonTrivial)
     EXPECT_NE(v.try_push_back(Tracked(2)), nullptr);
     EXPECT_EQ(v.try_push_back(Tracked(3)), nullptr);
     EXPECT_EQ(v.try_push_back(lvalue), nullptr);
-    EXPECT_THAT(v, ElementsAre(1, 2));
+    EXPECT_THAT(v, ::testing::ElementsAre(1, 2));
 }
 
 TEST(InplaceVectorAppend, TryPushBackFailureDoesNotConsumeArgument)
@@ -171,11 +151,11 @@ TEST(InplaceVectorAppend, UncheckedPushBack)
     int const lvalue = 1;
     int& first = v.unchecked_push_back(lvalue);
     int& second = v.unchecked_push_back(2);
-    EXPECT_EQ(&first, &v[0]);
-    EXPECT_EQ(&second, &v[1]);
+    EXPECT_EQ(&first, std::addressof(v[0]));
+    EXPECT_EQ(&second, std::addressof(v[1]));
 
     v.unchecked_push_back(3); // exactly fills the capacity
-    EXPECT_THAT(v, ElementsAre(1, 2, 3));
+    EXPECT_THAT(v, ::testing::ElementsAre(1, 2, 3));
 }
 
 TEST(InplaceVectorAppend, UncheckedPushBackNonTrivial)
@@ -184,7 +164,7 @@ TEST(InplaceVectorAppend, UncheckedPushBackNonTrivial)
     Tracked const lvalue(1);
     v.unchecked_push_back(lvalue);
     v.unchecked_push_back(Tracked(2));
-    EXPECT_THAT(v, ElementsAre(1, 2));
+    EXPECT_THAT(v, ::testing::ElementsAre(1, 2));
 }
 
 TEST(InplaceVectorAppend, UncheckedEmplaceBack)
@@ -198,7 +178,7 @@ TEST(InplaceVectorAppend, UncheckedEmplaceBack)
     EXPECT_EQ(v[1].first, 2);
 
     qx::inplace_vector<2, std::unique_ptr<int>> m;
-    m.unchecked_emplace_back(new int(7));
+    m.unchecked_emplace_back(std::make_unique<int>(7));
     m.unchecked_push_back(std::make_unique<int>(8));
     ASSERT_EQ(m.size(), 2u);
     EXPECT_EQ(*m[0], 7);
@@ -214,16 +194,18 @@ TEST(InplaceVectorAppend, PushBackVariantsCopyLvaluesAndMoveRvalues)
     v.try_push_back(lvalue);
     v.unchecked_push_back(lvalue);
     EXPECT_EQ(lvalue, 1); // copied from, not moved from
-    EXPECT_THAT(v, ElementsAre(1, 1, 1));
+    EXPECT_THAT(v, ::testing::ElementsAre(1, 1, 1));
 
-    Tracked a(2), b(3), c(4);
+    Tracked a(2);
+    Tracked b(3);
+    Tracked c(4);
     v.push_back(std::move(a));
     v.try_push_back(std::move(b));
     v.unchecked_push_back(std::move(c));
-    EXPECT_THAT(v, ElementsAre(1, 1, 1, 2, 3, 4));
-    EXPECT_EQ(a.id, Tracked::moved_from);
-    EXPECT_EQ(b.id, Tracked::moved_from);
-    EXPECT_EQ(c.id, Tracked::moved_from);
+    EXPECT_THAT(v, ::testing::ElementsAre(1, 1, 1, 2, 3, 4));
+    EXPECT_TRUE(a.is_moved_from());
+    EXPECT_TRUE(b.is_moved_from());
+    EXPECT_TRUE(c.is_moved_from());
 }
 
 TEST(InplaceVectorAppend, ThrowingConstructionPropagatesAndLeavesVectorUnchanged)
@@ -232,15 +214,15 @@ TEST(InplaceVectorAppend, ThrowingConstructionPropagatesAndLeavesVectorUnchanged
     v.emplace_back(0);
     ThrowOnCopy x;
 
-    EXPECT_THROW(v.push_back(x), Boom);
-    EXPECT_THROW(v.try_push_back(x), Boom);
-    EXPECT_THROW(v.unchecked_push_back(x), Boom);
-    EXPECT_THROW(v.push_back(std::move(x)), Boom);
-    EXPECT_THROW(v.try_push_back(std::move(x)), Boom);
-    EXPECT_THROW(v.unchecked_push_back(std::move(x)), Boom);
-    EXPECT_THROW(v.emplace_back(x), Boom);
-    EXPECT_THROW(v.try_emplace_back(x), Boom);
-    EXPECT_THROW(v.unchecked_emplace_back(x), Boom);
+    EXPECT_THROW(v.push_back(x), TestException);
+    EXPECT_THROW(v.try_push_back(x), TestException);
+    EXPECT_THROW(v.unchecked_push_back(x), TestException);
+    EXPECT_THROW(v.push_back(std::move(x)), TestException);
+    EXPECT_THROW(v.try_push_back(std::move(x)), TestException);
+    EXPECT_THROW(v.unchecked_push_back(std::move(x)), TestException);
+    EXPECT_THROW(v.emplace_back(x), TestException);
+    EXPECT_THROW(v.try_emplace_back(x), TestException);
+    EXPECT_THROW(v.unchecked_emplace_back(x), TestException);
     EXPECT_EQ(v.size(), 1u);
 }
 
@@ -276,7 +258,7 @@ TEST(InplaceVectorAppend, ExceptionsAndContracts)
     EXPECT_THROW(full.push_back(lvalue), std::length_error);
     EXPECT_THROW(full.push_back(Tracked(9)), std::length_error);
     EXPECT_THROW(full.emplace_back(9), std::length_error);
-    EXPECT_THAT(full, ElementsAre(1, 2)); // unchanged
+    EXPECT_THAT(full, ::testing::ElementsAre(1, 2)); // unchanged
 
     using V = qx::inplace_vector<2, int>;
     EXPECT_DEATH(
@@ -294,7 +276,7 @@ TEST(InplaceVectorAppend, TryAppendOnFullReturnsNullptrInsteadOfThrowing)
     EXPECT_NO_THROW(EXPECT_EQ(full.try_push_back(lvalue), nullptr));
     EXPECT_NO_THROW(EXPECT_EQ(full.try_push_back(Tracked(9)), nullptr));
     EXPECT_NO_THROW(EXPECT_EQ(full.try_emplace_back(9), nullptr));
-    EXPECT_THAT(full, ElementsAre(1, 2));
+    EXPECT_THAT(full, ::testing::ElementsAre(1, 2));
 }
 
 TEST(InplaceVectorAppend, UncheckedAppendExceptionsAndContracts)
