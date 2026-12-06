@@ -997,7 +997,10 @@ public:
     QX_CONSTEXPR_CXX26 reference emplace_back(Args&&... args)
     {
         if (size() < capacity())
-            return unchecked_emplace_back(std::forward<Args>(args)...);
+        {
+            this->construct_one_at_end(std::forward<Args>(args)...);
+            return *(this->end_ptr() - 1);
+        }
         else
             intl::throw_out_of_capacity();
     }
