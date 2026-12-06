@@ -81,7 +81,12 @@ std::vector<int> ids_of(IV<T> const& v)
 {
     std::vector<int> r;
     for (auto const& x : v)
-        r.push_back(id_of(x));
+    {
+        if constexpr (std::is_convertible_v<T, int>)
+            r.push_back(x);
+        else
+            r.push_back(x.id());
+    }
     return r;
 }
 
